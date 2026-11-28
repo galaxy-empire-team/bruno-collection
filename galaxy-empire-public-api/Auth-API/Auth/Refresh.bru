@@ -1,0 +1,45 @@
+meta {
+  name: Refresh
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{uri}}:{{authPort}}/api/v1/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "base64str"
+  }
+}
+
+script:post-response {
+  const CryptoJS = require("crypto-js");
+  
+  const body = res.getBody();
+  const refreshToken = body.refreshToken;
+  
+  if (!refreshToken) {
+    console.log("refreshToken not found");
+  } else {
+    console.log("refreshToken =     " +refreshToken);
+    // base64url -> base64
+    const base64 = refreshToken
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+  
+    const rawBytes = CryptoJS.enc.Base64.parse(base64);
+    const hash = CryptoJS.SHA256(rawBytes);
+    const hashHex = hash.toString(CryptoJS.enc.Hex).toUpperCase();
+  
+    console.log("refreshTokenHash = " + hashHex);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
